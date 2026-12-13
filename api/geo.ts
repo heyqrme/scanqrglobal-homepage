@@ -26,6 +26,7 @@ const REGIONAL_HUBS: HubMatch[] = [
   { name: 'Florianópolis', slug: 'florianopolis', market: 'brazil', country: 'Brazil', countryCode: 'BR', flag: '🇧🇷', lat: -27.5954, lng: -48.548, vibe: 'Electronic Beach Clubs', topSpot: 'P12 Jurerê Internacional' },
   { name: 'Salvador da Bahia', slug: 'salvador', market: 'brazil', country: 'Brazil', countryCode: 'BR', flag: '🇧🇷', lat: -12.9777, lng: -38.5016, vibe: 'Afro-Beats & Culture', topSpot: 'Pelourinho Rhythms' },
   { name: 'Bangkok', slug: 'bangkok', market: 'thailand', country: 'Thailand', countryCode: 'TH', flag: '🇹🇭', lat: 13.7563, lng: 100.5018, vibe: 'Theatrical Speakeasies & RCA', topSpot: 'Sing Sing Theater' },
+  { name: 'Chiang Mai', slug: 'chiang-mai', market: 'thailand', country: 'Thailand', countryCode: 'TH', flag: '🇹🇭', lat: 18.7883, lng: 98.9853, vibe: 'Nimman Lounges & Old City Rooftops', topSpot: 'Myst Maya Rooftop' },
   { name: 'Phuket', slug: 'phuket', market: 'thailand', country: 'Thailand', countryCode: 'TH', flag: '🇹🇭', lat: 7.8804, lng: 98.3923, vibe: 'Sunset Beach Clubs & Islands', topSpot: 'Café del Mar Kamala' },
   { name: 'Koh Samui', slug: 'koh-samui', market: 'thailand', country: 'Thailand', countryCode: 'TH', flag: '🇹🇭', lat: 9.512, lng: 100.0136, vibe: 'Oceanfront Day Clubs & Fire Shows', topSpot: 'Ark Bar Beach Club' },
   { name: 'Krabi', slug: 'krabi', market: 'thailand', country: 'Thailand', countryCode: 'TH', flag: '🇹🇭', lat: 8.0863, lng: 98.9063, vibe: 'Cliff Bars & Quiet Coasts', topSpot: 'Tew Lay Bar Railay' },
@@ -76,11 +77,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   // 1. Direct country/city matching
   if (vercelCountry === 'TH') {
     const c = vercelCity.toLowerCase()
-    if (c.includes('phuket')) matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'phuket') || null
+    if (c.includes('chiang')) matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'chiang-mai') || null
+    else if (c.includes('bangkok')) matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'bangkok') || null
+    else if (c.includes('phuket')) matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'phuket') || null
     else if (c.includes('samui')) matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'koh-samui') || null
     else if (c.includes('pattaya')) matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'pattaya') || null
     else if (c.includes('krabi')) matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'krabi') || null
-    else matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'bangkok') || null
+    else matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'chiang-mai') || REGIONAL_HUBS.find((h) => h.slug === 'bangkok') || null
   } else if (vercelCountry === 'CO') {
     matchedHub = REGIONAL_HUBS.find((h) => h.slug === 'bogota') || null
   } else if (vercelCountry === 'BR') {
@@ -131,10 +134,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       detectedCountry: vercelCountry || (matchedHub?.country || null),
       hub: matchedHub || null,
       suggestedHubs: [
-        { name: 'Bangkok', slug: 'bangkok', market: 'thailand', country: 'Thailand', flag: '🇹🇭' },
-        { name: 'Miami', slug: 'miami', market: 'usa', country: 'United States', flag: '🇺🇸' },
-        { name: 'Rio de Janeiro', slug: 'rio', market: 'brazil', country: 'Brazil', flag: '🇧🇷' },
+        { name: 'Chiang Mai', slug: 'chiang-mai', market: 'thailand', country: 'Thailand', flag: '🇹🇭' },
         { name: 'Bogotá', slug: 'bogota', market: 'colombia', country: 'Colombia', flag: '🇨🇴' },
+        { name: 'Bangkok', slug: 'bangkok', market: 'thailand', country: 'Thailand', flag: '🇹🇭' },
+        { name: 'Nashville', slug: 'nashville', market: 'usa', country: 'United States', flag: '🇺🇸' },
       ],
     })
   )

@@ -2,7 +2,7 @@
 
 > ScanQR Global (https://scanqrglobal.ai) is the real-time social radar, live venue map, and proximity nightlife platform designed for guests, digital nomads, and nightlife explorers worldwide.
 
-ScanQR Global unites live venue vitals, real-time crowd pulse gauges, zero-friction encrypted QR badges, private radar knocks, and 8-language real-time translation under one privacy-centric platform.
+ScanQR Global unites live venue vitals, real-time crowd pulse gauges, zero-friction encrypted QR badges, private radar knocks, and 10+ language real-time translation under one privacy-centric platform.
 
 ---
 

@@ -1025,6 +1025,8 @@ function getInitialLocale(): GatewayLocale {
 
 export function useGatewayI18n() {
   const [locale, setLocaleState] = useState<GatewayLocale>(() => getInitialLocale())
+  const [detectedHubSlug, setDetectedHubSlug] = useState<string | null>(null)
+  const [detectedCountryCode, setDetectedCountryCode] = useState<string | null>(null)
 
   const setLocale = useCallback((newLocale: GatewayLocale) => {
     setLocaleState(newLocale)
@@ -1034,12 +1036,6 @@ export function useGatewayI18n() {
   }, [])
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem('scanqr_locale')) {
-        return
-      }
-    } catch {}
-
     let active = true
     async function probeGeo() {
       try {
@@ -1051,10 +1047,7 @@ export function useGatewayI18n() {
               const data = await res.json()
               if (!active) return
 
-              try {
-                if (localStorage.getItem('scanqr_locale')) return
-              } catch {}
-
+              const hubSlug = typeof data?.hub?.slug === 'string' ? data.hub.slug.toLowerCase() : null
               const market = (data?.market || data?.hub?.market || '').toLowerCase()
               const country = (
                 data?.countryCode ||
@@ -1064,6 +1057,13 @@ export function useGatewayI18n() {
                 data?.hub?.countryCode ||
                 ''
               ).toUpperCase()
+
+              if (hubSlug) setDetectedHubSlug(hubSlug)
+              if (country) setDetectedCountryCode(country)
+
+              try {
+                if (localStorage.getItem('scanqr_locale')) return
+              } catch {}
 
               if (
                 market === 'colombia' ||
@@ -1099,6 +1099,7 @@ export function useGatewayI18n() {
                 setLocaleState('zh')
                 return
               }
+              return
             }
           } catch {}
         }
@@ -1118,5 +1119,7 @@ export function useGatewayI18n() {
     locale,
     setLocale,
     t,
+    detectedHubSlug,
+    detectedCountryCode,
   }
 }
