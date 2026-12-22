@@ -25,6 +25,67 @@ const SECTION_IDS = [
   'footer',
 ]
 
+const CERCA_FUNNEL_TELEMETRY_URL = 'https://www.qr4luv.com/api/funnel-telemetry'
+
+function detectGatewayDevice(): string {
+  if (typeof navigator === 'undefined') return 'Desktop'
+  const ua = navigator.userAgent || ''
+  const isIOS = /iPad|iPhone|iPod/.test(ua)
+  const isAndroid = /Android/.test(ua)
+  if (/Instagram/i.test(ua)) return isIOS ? 'Instagram iOS' : isAndroid ? 'Instagram Android' : 'Instagram Webview'
+  if (/musical_ly|Bytedance|TikTok/i.test(ua)) return isIOS ? 'TikTok iOS' : isAndroid ? 'TikTok Android' : 'TikTok Webview'
+  if (/FBAN|FBAV/i.test(ua)) return isIOS ? 'Facebook iOS' : isAndroid ? 'Facebook Android' : 'Facebook Webview'
+  if (isIOS) return /CriOS/i.test(ua) ? 'iOS Chrome' : 'Mobile Safari'
+  if (isAndroid) return /Chrome/i.test(ua) ? 'Android Chrome' : 'Android Mobile'
+  if (/Macintosh/i.test(ua)) return 'macOS Desktop'
+  if (/Windows/i.test(ua)) return 'Windows Desktop'
+  return 'Desktop'
+}
+
+/**
+ * Fires a non-blocking cross-origin handoff click event directly to Cerca's
+ * `/api/funnel-telemetry` endpoint right before warping to qr4luv.com, so the
+ * dashboard can compare ScanQRGlobal outbound clicks vs landed arrivals.
+ */
+export function sendCercaHandoffBeacon(
+  ctaSlot: string,
+  targetUrl: string,
+  extra: { hub?: string; lang?: string } = {}
+): void {
+  try {
+    const cleanSlot = (ctaSlot || 'unknown_cta').slice(0, 60)
+    const payload = {
+      event_name: 'scanqrglobal_handoff_click',
+      campaign_ref: 'scanqrglobal',
+      referrer: typeof window !== 'undefined' ? window.location.href : 'https://www.scanqrglobal.ai/',
+      path: typeof window !== 'undefined' ? window.location.pathname : '/',
+      device: detectGatewayDevice(),
+      timestamp: new Date().toISOString(),
+      metadata: {
+        source: 'scanqrglobal',
+        slot: cleanSlot,
+        button: cleanSlot,
+        hub: extra.hub || 'global',
+        lang: extra.lang || 'en',
+        target: targetUrl.slice(0, 180),
+      },
+    }
+
+    const jsonStr = JSON.stringify(payload)
+    if (typeof fetch !== 'undefined') {
+      fetch(CERCA_FUNNEL_TELEMETRY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: jsonStr,
+        keepalive: true,
+        mode: 'cors',
+      }).catch(() => {})
+    }
+  } catch {
+    // non-blocking
+  }
+}
+
 /**
  * Sends non-blocking telemetry payloads. Prefers navigator.sendBeacon
  * for guaranteed delivery on tab-close / pagehide, falling back to keepalive fetch.

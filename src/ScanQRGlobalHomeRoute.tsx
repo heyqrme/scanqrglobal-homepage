@@ -8,7 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useGatewayI18n, GATEWAY_LOCALES, type GatewayLocale } from './gatewayI18n'
-import { useExitTelemetry } from './hooks/useExitTelemetry'
+import { useExitTelemetry, sendCercaHandoffBeacon } from './hooks/useExitTelemetry'
 import { StarfieldTunnelTransition } from './components/StarfieldTunnelTransition'
 
 export type RadarHubSlug =
@@ -442,10 +442,17 @@ function formatDistance(distanceKm: number, unit: DistanceUnit): string {
 
 function buildCercaUrl(
   path: string,
-  params: Record<string, string | undefined> = {}
+  params: Record<string, string | undefined> = {},
+  ctaSlot?: string
 ): string {
   const url = new URL(path, 'https://www.qr4luv.com')
   url.searchParams.set('from', 'scanqrglobal')
+  url.searchParams.set('utm_source', 'scanqrglobal')
+  url.searchParams.set('utm_medium', 'gateway')
+  if (ctaSlot) {
+    url.searchParams.set('utm_campaign', ctaSlot)
+    url.searchParams.set('sqg_cta', ctaSlot)
+  }
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== '') {
       url.searchParams.set(key, value)
@@ -454,11 +461,25 @@ function buildCercaUrl(
   return url.toString()
 }
 
-function ensureContinuityParam(rawUrl: string): string {
+function ensureContinuityParam(rawUrl: string, ctaSlot?: string): string {
   try {
     const parsed = new URL(rawUrl)
     if (parsed.hostname.endsWith('qr4luv.com')) {
       parsed.searchParams.set('from', 'scanqrglobal')
+      if (!parsed.searchParams.get('utm_source')) {
+        parsed.searchParams.set('utm_source', 'scanqrglobal')
+      }
+      if (!parsed.searchParams.get('utm_medium')) {
+        parsed.searchParams.set('utm_medium', 'gateway')
+      }
+      if (ctaSlot) {
+        if (!parsed.searchParams.get('utm_campaign')) {
+          parsed.searchParams.set('utm_campaign', ctaSlot)
+        }
+        if (!parsed.searchParams.get('sqg_cta')) {
+          parsed.searchParams.set('sqg_cta', ctaSlot)
+        }
+      }
       return parsed.toString()
     }
   } catch {
@@ -897,10 +918,14 @@ export function ScanQRGlobalHomeRoute() {
 
   const triggerWarpEntrance = (
     targetUrl: string,
-    destinationLabel = 'ENTERING CERCA SOCIAL'
+    destinationLabel = 'ENTERING CERCA SOCIAL',
+    ctaSlot = 'gateway_cta',
+    hubSlug = activeHub.slug
   ) => {
     if (isWarping) return
-    setWarpTargetUrl(ensureContinuityParam(targetUrl))
+    const finalUrl = ensureContinuityParam(targetUrl, ctaSlot)
+    sendCercaHandoffBeacon(ctaSlot, finalUrl, { hub: hubSlug, lang: locale })
+    setWarpTargetUrl(finalUrl)
     setWarpDestinationLabel(destinationLabel)
     setIsWarping(true)
   }
@@ -933,36 +958,48 @@ export function ScanQRGlobalHomeRoute() {
   const handleOpenRegistration = () => {
     recordInteraction('enter_cerca')
     triggerWarpEntrance(
-      buildCercaUrl('/faces', { concierge: '1', lang: locale }),
-      'ENTERING CERCA SOCIAL'
+      buildCercaUrl('/faces', { concierge: '1', hub: activeHub.slug, lang: locale }, 'enter_cerca'),
+      'ENTERING CERCA SOCIAL',
+      'enter_cerca',
+      activeHub.slug
     )
   }
 
   const handleOpenDating = () => {
     recordInteraction('enter_cerca_dating')
     triggerWarpEntrance(
-      buildCercaUrl('/faces', { dating: '1', lang: locale }),
-      'CERCA DATING • VERIFIED ACCESS'
+      buildCercaUrl('/faces', { dating: '1', hub: activeHub.slug, lang: locale }, 'cerca_dating'),
+      'CERCA DATING • VERIFIED ACCESS',
+      'cerca_dating',
+      activeHub.slug
     )
   }
 
   const handleMapCardClick = () => {
     recordInteraction(`map_card_teleport_${activeHub.slug}`)
     triggerWarpEntrance(
-      buildCercaUrl('/faces', {
-        market: 'nearby',
-        hub: activeHub.slug,
-        lang: locale,
-      }),
-      `NEARBY PROXIMITY MAP • ${activeHub.badgeCity}`
+      buildCercaUrl(
+        '/faces',
+        {
+          market: 'nearby',
+          hub: activeHub.slug,
+          lang: locale,
+        },
+        'radar_map'
+      ),
+      `NEARBY PROXIMITY MAP • ${activeHub.badgeCity}`,
+      'radar_map',
+      activeHub.slug
     )
   }
 
   const handleContestClick = () => {
     recordInteraction('contest_cta')
     triggerWarpEntrance(
-      buildCercaUrl('/register', { ref: 'contest', lang: locale }),
-      "WHO'S POPULAR CONTEST"
+      buildCercaUrl('/register', { ref: 'contest', hub: activeHub.slug, lang: locale }, 'contest_cta'),
+      "WHO'S POPULAR CONTEST",
+      'contest_cta',
+      activeHub.slug
     )
   }
 
@@ -980,8 +1017,10 @@ export function ScanQRGlobalHomeRoute() {
           onClick={() => {
             recordInteraction('header_cerca')
             triggerWarpEntrance(
-              buildCercaUrl('/faces', { lang: locale }),
-              'SCANQR GLOBAL • CERCA'
+              buildCercaUrl('/faces', { hub: activeHub.slug, lang: locale }, 'header_logo'),
+              'SCANQR GLOBAL • CERCA',
+              'header_logo',
+              activeHub.slug
             )
           }}
           style={{ textDecoration: 'none' }}
@@ -1341,11 +1380,17 @@ export function ScanQRGlobalHomeRoute() {
               onClick={() => {
                 setShowRadarModal(false)
                 triggerWarpEntrance(
-                  buildCercaUrl('/faces', {
-                    hub: modalHub.slug,
-                    lang: locale,
-                  }),
-                  `LAUNCHING ${modalHub.badgeCity}`
+                  buildCercaUrl(
+                    '/faces',
+                    {
+                      hub: modalHub.slug,
+                      lang: locale,
+                    },
+                    'radar_modal_launch'
+                  ),
+                  `LAUNCHING ${modalHub.badgeCity}`,
+                  'radar_modal_launch',
+                  modalHub.slug
                 )
               }}
               style={{
